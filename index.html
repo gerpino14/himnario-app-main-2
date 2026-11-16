@@ -89,7 +89,7 @@
           <path d="m21 21-4.3-4.3" />
         </svg>
         <input type="text" id="search-input" placeholder="Buscar por número, título o letra..."
-          aria-label="Buscar himnos" autocomplete="off">
+          aria-label="Buscar himnos o cánticos" autocomplete="off">
         <button id="clear-search" class="clear-btn hidden" aria-label="Limpiar búsqueda">&times;</button>
       </div>
 
@@ -143,37 +143,20 @@
 
     <!-- Dedicated Cánticos de Júbilo Section (Independiente del Himnario) -->
     <section id="canticos-section" class="canticos-section hidden" aria-label="Sección Cánticos de Júbilo">
-      <div class="canticos-header-card">
-        <div class="canticos-header-info">
-          <div class="canticos-title-row">
-            <div class="canticos-header-brand">
-              <span class="canticos-badge-icon" aria-hidden="true">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-                  stroke-linejoin="round">
-                  <path d="M9 18V5l12-2v13"></path>
-                  <circle cx="6" cy="18" r="3"></circle>
-                  <circle cx="18" cy="16" r="3"></circle>
-                </svg>
-              </span>
-              <div class="canticos-title-headings">
-                <h2>Cánticos de Júbilo</h2>
-                <span class="canticos-subtitle">Colección de coros y alabanzas · Can-Jub</span>
-              </div>
-            </div>
+      <div class="canticos-header-area">
+        <div class="canticos-header-brand">
+          <span class="canticos-badge-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+              stroke-linejoin="round">
+              <path d="M9 18V5l12-2v13"></path>
+              <circle cx="6" cy="18" r="3"></circle>
+              <circle cx="18" cy="16" r="3"></circle>
+            </svg>
+          </span>
+          <div class="canticos-title-headings">
+            <h2>Cánticos de Júbilo</h2>
+            <span class="canticos-subtitle">Colección de coros y alabanzas · Can-Jub</span>
           </div>
-        </div>
-
-        <!-- Pequeño buscador de Cánticos -->
-        <div class="canticos-search-box">
-          <svg class="icon-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <circle cx="11" cy="11" r="8" />
-            <path d="m21 21-4.3-4.3" />
-          </svg>
-          <input type="text" id="canticos-search-input" placeholder="Buscar por número, título o letra..."
-            aria-label="Buscar en Cánticos de Júbilo" autocomplete="off">
-          <button id="canticos-clear-search" class="clear-btn hidden"
-            aria-label="Limpiar búsqueda de coros">&times;</button>
         </div>
 
         <!-- Chips de filtro rápido -->
@@ -181,6 +164,11 @@
           <button class="canticos-chip active" data-canticos-filter="all">Todos (158)</button>
           <button class="canticos-chip" data-canticos-filter="doxologias">Doxologías (3)</button>
         </div>
+      </div>
+
+      <!-- Total de resultados encontrados (Visual idéntica a la del Himnario) -->
+      <div class="status-bar canticos-status-bar">
+        <span id="canticos-results-count" class="results-count">158 resultados encontrados</span>
       </div>
 
       <!-- Grid de Cánticos -->

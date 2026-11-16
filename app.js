@@ -63,9 +63,7 @@ function initDOM() {
     // Cánticos de Júbilo DOM Elements
     canticosTabBtn: document.getElementById('canticos-tab-btn'),
     canticosSection: document.getElementById('canticos-section'),
-    canticosCountPill: document.getElementById('canticos-count-pill'),
-    canticosSearchInput: document.getElementById('canticos-search-input'),
-    canticosClearSearch: document.getElementById('canticos-clear-search'),
+    canticosResultsCount: document.getElementById('canticos-results-count'),
     canticosFilterChips: document.querySelectorAll('.canticos-chip'),
     canticosGrid: document.getElementById('canticos-grid'),
     canticoReaderModal: document.getElementById('cantico-reader-modal'),
@@ -292,18 +290,13 @@ function removeAccents(str) {
 function handleViewSwitch() {
   const isCanticos = activeFilter === 'canticos';
 
-  // Ocultar o mostrar buscador principal en barra pegajosa
-  if (DOM.mainSearchBar) {
-    DOM.mainSearchBar.classList.toggle('hidden', isCanticos);
-  }
-
   if (isCanticos) {
     // Ocultar sección de Himnos
     if (DOM.hymnsGrid) DOM.hymnsGrid.classList.add('hidden');
     if (DOM.resultsCount && DOM.resultsCount.parentElement) {
       DOM.resultsCount.parentElement.classList.add('hidden');
     }
-    // Mostrar sección exclusiva de Cánticos de Júbilo
+    // Mostrar sección de Cánticos de Júbilo
     if (DOM.canticosSection) {
       DOM.canticosSection.classList.remove('hidden');
       applyCanticosFilters();
@@ -385,7 +378,7 @@ function updateResultsCount() {
 function applyCanticosFilters() {
   if (!canticosData || canticosData.length === 0) return;
 
-  const query = removeAccents(DOM.canticosSearchInput ? DOM.canticosSearchInput.value.trim() : '');
+  const query = removeAccents(DOM.searchInput ? DOM.searchInput.value.trim() : '');
 
   filteredCanticos = canticosData.filter(item => {
     // 1. Filtro por Chips (Todos / Doxologías)
@@ -413,9 +406,15 @@ function applyCanticosFilters() {
     return true;
   });
 
-  if (DOM.canticosCountPill) {
+  if (DOM.canticosResultsCount) {
     const total = filteredCanticos.length;
-    DOM.canticosCountPill.textContent = `${total} cántico${total === 1 ? '' : 's'}`;
+    if (total === 0) {
+      DOM.canticosResultsCount.textContent = 'Ningún resultado encontrado';
+    } else if (total === 1) {
+      DOM.canticosResultsCount.textContent = '1 resultado encontrado';
+    } else {
+      DOM.canticosResultsCount.textContent = `${total} resultados encontrados`;
+    }
   }
 
   renderCanticos();
@@ -987,7 +986,11 @@ function registerEventListeners() {
     DOM.searchInput.addEventListener('input', () => {
       const val = DOM.searchInput.value;
       if (DOM.clearSearch) DOM.clearSearch.classList.toggle('hidden', val === '');
-      applySearchAndFilters();
+      if (activeFilter === 'canticos') {
+        applyCanticosFilters();
+      } else {
+        applySearchAndFilters();
+      }
     });
   }
   
@@ -996,7 +999,11 @@ function registerEventListeners() {
     DOM.clearSearch.addEventListener('click', () => {
       DOM.searchInput.value = '';
       DOM.clearSearch.classList.add('hidden');
-      applySearchAndFilters();
+      if (activeFilter === 'canticos') {
+        applyCanticosFilters();
+      } else {
+        applySearchAndFilters();
+      }
       DOM.searchInput.focus();
     });
   }
@@ -1016,7 +1023,7 @@ function registerEventListeners() {
     });
   }
   
-  // Section Filters Tabs (Todos / Favoritos / Cánticos de Júbilo)
+  // Section Filters Tabs (Himnario / Favoritos / Cánticos de Júbilo)
   if (DOM.filterTabs) {
     DOM.filterTabs.forEach(tab => {
       tab.addEventListener('click', () => {
@@ -1028,28 +1035,7 @@ function registerEventListeners() {
     });
   }
 
-  // Cánticos de Júbilo Event Listeners
-  if (DOM.canticosSearchInput) {
-    DOM.canticosSearchInput.addEventListener('input', (e) => {
-      const val = e.target.value;
-      if (DOM.canticosClearSearch) {
-        DOM.canticosClearSearch.classList.toggle('hidden', val.length === 0);
-      }
-      applyCanticosFilters();
-    });
-  }
-
-  if (DOM.canticosClearSearch) {
-    DOM.canticosClearSearch.addEventListener('click', () => {
-      if (DOM.canticosSearchInput) {
-        DOM.canticosSearchInput.value = '';
-        DOM.canticosSearchInput.focus();
-      }
-      DOM.canticosClearSearch.classList.add('hidden');
-      applyCanticosFilters();
-    });
-  }
-
+  // Cánticos de Júbilo Filter Chips
   if (DOM.canticosFilterChips) {
     DOM.canticosFilterChips.forEach(chip => {
       chip.addEventListener('click', () => {
