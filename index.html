@@ -3,12 +3,25 @@
 
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover">
   <title>Himnario de la Vida Cristiana</title>
 
   <!-- PWA & Mobile Web App Settings -->
   <link rel="manifest" href="manifest.json">
-  <meta name="theme-color" content="#0a3d54">
+  <meta name="theme-color" id="meta-theme-color" content="#FFFDFB">
+
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('hymnario-theme');
+        var dark = saved ? saved === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
+        var theme = dark ? 'dark' : 'light';
+        document.documentElement.setAttribute('data-theme', theme);
+        var meta = document.getElementById('meta-theme-color');
+        if (meta) meta.setAttribute('content', dark ? '#121517' : '#FFFDFB');
+      } catch (e) {}
+    })();
+  </script>
 
   <!-- iOS Safari Add to Home Screen Settings -->
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -43,10 +56,9 @@
 
       <div class="header-actions">
         <!-- Index shortcut toggle -->
-        <button id="index-toggle" class="btn-icon" aria-label="Ver índice" title="Ver índice de temas"
-          onclick="openDrawer()">
+        <button id="index-toggle" class="btn-icon" aria-label="Ver índice" title="Ver índice de temas">
           <svg class="icon-list" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-            stroke-linecap="round" stroke-linejoin="round">
+            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <line x1="4" y1="6" x2="20" y2="6"></line>
             <line x1="4" y1="12" x2="20" y2="12"></line>
             <line x1="4" y1="18" x2="20" y2="18"></line>
@@ -55,7 +67,7 @@
         <!-- Bookmark / Favorites shortcut toggle -->
         <button id="favorites-toggle" class="btn-icon" aria-label="Ver favoritos" title="Ver favoritos">
           <svg class="icon-heart" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-            stroke-linecap="round" stroke-linejoin="round">
+            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path
               d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z" />
           </svg>
@@ -64,14 +76,14 @@
         <button id="theme-toggle" class="btn-icon" aria-label="Alternar modo oscuro" title="Alternar tema de color">
           <!-- Sun Icon (shows in Dark Mode) -->
           <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-            stroke-linecap="round" stroke-linejoin="round">
+            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <circle cx="12" cy="12" r="4" />
             <path
               d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
           </svg>
           <!-- Moon Icon (shows in Light Mode) -->
           <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-            stroke-linecap="round" stroke-linejoin="round">
+            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
           </svg>
         </button>
@@ -84,7 +96,7 @@
     <div class="search-wrapper">
       <div class="search-bar">
         <svg class="icon-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-          stroke-linecap="round" stroke-linejoin="round">
+          stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <circle cx="11" cy="11" r="8" />
           <path d="m21 21-4.3-4.3" />
         </svg>
@@ -95,11 +107,11 @@
 
       <!-- Filter Tabs -->
       <nav class="filter-tabs" aria-label="Filtros de sección">
-        <button class="tab-btn active" data-filter="all">Himnario</button>
-        <button class="tab-btn" data-filter="favoritos">Favoritos</button>
-        <button class="tab-btn" data-filter="canticos" id="canticos-tab-btn">
+        <button class="tab-btn active" data-filter="all" aria-pressed="true">Himnario</button>
+        <button class="tab-btn" data-filter="favoritos" aria-pressed="false">Favoritos</button>
+        <button class="tab-btn" data-filter="canticos" id="canticos-tab-btn" aria-pressed="false">
           <svg class="tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-            stroke-linecap="round" stroke-linejoin="round"
+            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"
             style="width: 15px; height: 15px; margin-right: 4px; vertical-align: -2px; flex-shrink: 0;">
             <path d="M9 18V5l12-2v13"></path>
             <circle cx="6" cy="18" r="3"></circle>
@@ -161,8 +173,8 @@
 
         <!-- Chips de filtro rápido -->
         <div class="canticos-filter-chips" role="tablist" aria-label="Filtros de cánticos">
-          <button class="canticos-chip active" data-canticos-filter="all">Todos (158)</button>
-          <button class="canticos-chip" data-canticos-filter="doxologias">Doxologías (3)</button>
+          <button class="canticos-chip active" role="tab" aria-selected="true" data-canticos-filter="all">Todos (158)</button>
+          <button class="canticos-chip" role="tab" aria-selected="false" data-canticos-filter="doxologias">Doxologías (3)</button>
         </div>
       </div>
 
@@ -179,12 +191,12 @@
   </main>
 
   <!-- Sidebar Drawer for Index/Contenido -->
-  <div id="index-drawer" class="drawer hidden" aria-hidden="true" role="dialog">
-    <div class="drawer-backdrop" onclick="closeDrawer()"></div>
+  <div id="index-drawer" class="drawer hidden" aria-hidden="true" role="dialog" aria-modal="true" aria-label="Índice temático">
+    <div class="drawer-backdrop"></div>
     <div class="drawer-content">
       <div class="drawer-header">
         <h2>Índice Temático</h2>
-        <button id="close-drawer" class="btn-close" aria-label="Cerrar índice" onclick="closeDrawer()">&times;</button>
+        <button id="close-drawer" class="btn-close" aria-label="Cerrar índice">&times;</button>
       </div>
       <div id="drawer-body" class="drawer-body">
         <!-- Dynamic list of sections -->
@@ -193,7 +205,7 @@
   </div>
 
   <!-- Immersive Reading Modal -->
-  <div id="reader-modal" class="reader-modal hidden" aria-hidden="true" role="dialog">
+  <div id="reader-modal" class="reader-modal hidden" aria-hidden="true" role="dialog" aria-modal="true" aria-label="Lector de himno">
     <div class="reader-backdrop"></div>
 
     <div class="reader-container">
@@ -201,7 +213,7 @@
       <div class="reader-bar">
         <button id="close-reader" class="btn-text-icon" aria-label="Volver a la lista">
           <svg class="icon-back" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-            stroke-linecap="round" stroke-linejoin="round">
+            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M19 12H5M12 19l-7-7 7-7" />
           </svg>
           <span>Atrás</span>
@@ -211,7 +223,7 @@
           <!-- Favorite button inside reader -->
           <button id="reader-fav-btn" class="btn-icon" aria-label="Marcar como favorito" title="Agregar a favoritos">
             <svg class="icon-heart" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-              stroke-linecap="round" stroke-linejoin="round">
+              stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path
                 d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z" />
             </svg>
@@ -717,7 +729,7 @@
   </div>
 
   <!-- Modal de Lectura Exclusivo para Cánticos de Júbilo -->
-  <div id="cantico-reader-modal" class="cantico-modal hidden" role="dialog" aria-modal="true"
+  <div id="cantico-reader-modal" class="cantico-modal hidden" role="dialog" aria-modal="true" aria-hidden="true"
     aria-label="Lectura de cántico de júbilo">
     <div class="cantico-modal-backdrop" id="cantico-modal-backdrop"></div>
     <div class="cantico-modal-dialog">
@@ -743,7 +755,7 @@
           <button type="button" id="cantico-prev-btn" class="cantico-nav-btn" aria-label="Cántico anterior"
             title="Anterior">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-              stroke-linejoin="round" style="width: 18px; height: 18px;">
+              stroke-linejoin="round" aria-hidden="true" style="width: 18px; height: 18px;">
               <polyline points="15 18 9 12 15 6"></polyline>
             </svg>
             <span>Anterior</span>
@@ -753,20 +765,11 @@
             title="Siguiente">
             <span>Siguiente</span>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-              stroke-linejoin="round" style="width: 18px; height: 18px;">
+              stroke-linejoin="round" aria-hidden="true" style="width: 18px; height: 18px;">
               <polyline points="9 18 15 12 9 6"></polyline>
             </svg>
           </button>
         </div>
-
-        <button type="button" id="cantico-copy-btn" class="cantico-action-btn" title="Copiar letra del cántico">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-            stroke-linejoin="round" style="width: 16px; height: 16px;">
-            <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
-            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
-          </svg>
-          <span id="cantico-copy-text">Copiar letra</span>
-        </button>
       </footer>
     </div>
   </div>

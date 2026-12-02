@@ -39,12 +39,16 @@ let canticosData = [];
 let filteredCanticos = [];
 let activeCanticosFilter = 'all';
 let activeCanticoIndex = -1;
+let lastFocusedElement = null;
+let lastScoreTriggerElement = null;
+let lastShareTriggerElement = null;
 
 // DOM Elements Cache
 let DOM = {};
 
 function initDOM() {
   DOM = {
+    metaThemeColor: document.getElementById('meta-theme-color'),
     themeToggle: document.getElementById('theme-toggle'),
     favoritesToggle: document.getElementById('favorites-toggle'),
     mainSearchBar: document.querySelector('.search-bar'),
@@ -77,8 +81,6 @@ function initDOM() {
     canticoPrevBtn: document.getElementById('cantico-prev-btn'),
     canticoNextBtn: document.getElementById('cantico-next-btn'),
     canticoIndexIndicator: document.getElementById('cantico-index-indicator'),
-    canticoCopyBtn: document.getElementById('cantico-copy-btn'),
-    canticoCopyText: document.getElementById('cantico-copy-text'),
     
     // Reader Modal
     readerModal: document.getElementById('reader-modal'),
@@ -176,6 +178,7 @@ document.addEventListener('DOMContentLoaded', () => {
     fetchHymns();
     renderIndexDrawer();
     registerEventListeners();
+    registerServiceWorker();
     console.log('App initialization finished successfully.');
   } catch (error) {
     console.error('App initialization failed:', error);
@@ -183,19 +186,28 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 // Theme System
+function applyTheme(theme) {
+  const normalized = theme === 'dark' ? 'dark' : 'light';
+  document.documentElement.setAttribute('data-theme', normalized);
+  if (DOM.metaThemeColor) {
+    DOM.metaThemeColor.setAttribute('content', normalized === 'dark' ? '#121517' : '#FFFDFB');
+  }
+  if (DOM.themeToggle) {
+    DOM.themeToggle.setAttribute('aria-pressed', String(normalized === 'dark'));
+  }
+}
+
 function initTheme() {
   const savedTheme = localStorage.getItem('hymnario-theme');
   const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
   const initialTheme = savedTheme || (prefersDark ? 'dark' : 'light');
-  
-  document.documentElement.setAttribute('data-theme', initialTheme);
+  applyTheme(initialTheme);
 }
 
 function toggleTheme() {
   const currentTheme = document.documentElement.getAttribute('data-theme');
   const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
-  
-  document.documentElement.setAttribute('data-theme', newTheme);
+  applyTheme(newTheme);
   localStorage.setItem('hymnario-theme', newTheme);
 }
 
@@ -456,11 +468,19 @@ function renderCanticos() {
 function openCanticoReader(id) {
   const index = filteredCanticos.findIndex(c => c.id === id);
   if (index === -1) return;
+  const wasHidden = DOM.canticoReaderModal ? DOM.canticoReaderModal.classList.contains('hidden') : false;
+  if (wasHidden) {
+    lastFocusedElement = document.activeElement;
+  }
   activeCanticoIndex = index;
   renderCurrentCanticoInModal();
   if (DOM.canticoReaderModal) {
     DOM.canticoReaderModal.classList.remove('hidden');
+    DOM.canticoReaderModal.setAttribute('aria-hidden', 'false');
     document.body.classList.add('modal-open');
+    if (wasHidden && DOM.canticoModalClose) {
+      DOM.canticoModalClose.focus({ preventScroll: true });
+    }
   }
 }
 
@@ -500,8 +520,10 @@ function renderCurrentCanticoInModal() {
 function closeCanticoReader() {
   if (DOM.canticoReaderModal) {
     DOM.canticoReaderModal.classList.add('hidden');
+    DOM.canticoReaderModal.setAttribute('aria-hidden', 'true');
     document.body.classList.remove('modal-open');
   }
+  restorePreviousFocus();
 }
 
 function navigateCantico(direction) {
@@ -509,28 +531,6 @@ function navigateCantico(direction) {
   if (newIndex >= 0 && newIndex < filteredCanticos.length) {
     activeCanticoIndex = newIndex;
     renderCurrentCanticoInModal();
-  }
-}
-
-async function copyCanticoLyrics() {
-  if (activeCanticoIndex < 0 || activeCanticoIndex >= filteredCanticos.length) return;
-  const item = filteredCanticos[activeCanticoIndex];
-  const textToCopy = `${item.numero_display}. ${item.titulo}\n\n${(item.letra || []).join('\n')}\n\n(Cánticos de Júbilo · Pág. ${item.pagina_pdf})`;
-
-  try {
-    await navigator.clipboard.writeText(textToCopy);
-    if (DOM.canticoCopyBtn) {
-      DOM.canticoCopyBtn.classList.add('copied');
-      if (DOM.canticoCopyText) DOM.canticoCopyText.textContent = '¡Copiado!';
-      setTimeout(() => {
-        DOM.canticoCopyBtn.classList.remove('copied');
-        if (DOM.canticoCopyText) DOM.canticoCopyText.textContent = 'Copiar letra';
-      }, 2000);
-    }
-    showToast('Letra copiada al portapapeles');
-  } catch (e) {
-    console.error('Error al copiar letra:', e);
-    showToast('No se pudo copiar la letra');
   }
 }
 
@@ -577,60 +577,59 @@ function renderHymnsGrid() {
     
     const card = document.createElement('article');
     card.className = 'hymn-card';
-    card.setAttribute('tabindex', '0');
-    card.setAttribute('role', 'button');
-    card.setAttribute('aria-label', `Himno número ${item.numero}, ${item.titulo}`);
     
     const sectionLabelClass = 'section-label';
     const sectionLabelText = 'Himno';
+    const favLabel = isFav ? 'Quitar de favoritos' : 'Guardar en favoritos';
     
     card.innerHTML = `
       <div class="card-header">
-        <div class="hymn-number-badge">${item.numero}</div>
+        <div class="hymn-number-badge" aria-hidden="true">${item.numero}</div>
         <span class="${sectionLabelClass}">${sectionLabelText}</span>
       </div>
-      <h3 class="card-title">${item.titulo}</h3>
+      <h3 class="card-title">
+        <button type="button" class="card-title-btn" aria-label="Himno número ${item.numero}: ${item.titulo}">${item.titulo}</button>
+      </h3>
       <p class="card-preview">${previewText || ''}</p>
       <div class="card-footer">
-        <span class="card-category" title="Filtrar por esta categoría">${item.categoria}</span>
-        <button class="btn-card-fav ${isFav ? 'is-active' : ''}" aria-label="Guardar en favoritos" title="Agregar a favoritos">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <button type="button" class="card-category" title="Filtrar por categoría: ${item.categoria}" aria-label="Filtrar por categoría ${item.categoria}">${item.categoria}</button>
+        <button type="button" class="btn-card-fav ${isFav ? 'is-active' : ''}" aria-pressed="${isFav}" aria-label="${favLabel}" title="${favLabel}">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>
           </svg>
         </button>
       </div>
     `;
     
-    // Click Card to Open Reader
-    card.addEventListener('click', (e) => {
-      // If clicking the favorite button, do not open reader
-      if (e.target.closest('.btn-card-fav')) {
+    const titleBtn = card.querySelector('.card-title-btn');
+    if (titleBtn) {
+      titleBtn.addEventListener('click', () => {
+        openReader(item.numero);
+      });
+    }
+
+    const favBtn = card.querySelector('.btn-card-fav');
+    if (favBtn) {
+      favBtn.addEventListener('click', () => {
         toggleFavorite(item.numero);
-        const favBtn = card.querySelector('.btn-card-fav');
-        favBtn.classList.toggle('is-active', favorites.has(item.numero));
-        // If we are currently in Favorites tab, we need to apply search filters to remove card
+        const nowFav = favorites.has(item.numero);
+        favBtn.classList.toggle('is-active', nowFav);
+        favBtn.setAttribute('aria-pressed', String(nowFav));
+        const nextLabel = nowFav ? 'Quitar de favoritos' : 'Guardar en favoritos';
+        favBtn.setAttribute('aria-label', nextLabel);
+        favBtn.setAttribute('title', nextLabel);
         if (activeFilter === 'favoritos') {
           applySearchAndFilters();
         }
-        return;
-      }
-      openReader(item.numero);
-    });
-    
-    // Keyboard accessibility for cards
-    card.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter' || e.key === ' ') {
-        e.preventDefault();
-        openReader(item.numero);
-      }
-    });
+      });
+    }
 
-    // Clicking category filter trigger
-    const categorySpan = card.querySelector('.card-category');
-    categorySpan.addEventListener('click', (e) => {
-      e.stopPropagation(); // Avoid card click
-      setCategoryFilter(item.categoria);
-    });
+    const categoryBtn = card.querySelector('.card-category');
+    if (categoryBtn) {
+      categoryBtn.addEventListener('click', () => {
+        setCategoryFilter(item.categoria);
+      });
+    }
     
     DOM.hymnsGrid.appendChild(card);
   });
@@ -701,6 +700,26 @@ function applyPlaybackSpeed(speed, persist = true) {
   return clamped;
 }
 
+function restorePreviousFocus() {
+  if (lastFocusedElement && typeof lastFocusedElement.focus === 'function' && document.contains(lastFocusedElement)) {
+    try {
+      lastFocusedElement.focus({ preventScroll: true });
+    } catch (e) {}
+  }
+  lastFocusedElement = null;
+}
+
+function setActiveSectionTab(filterValue) {
+  activeFilter = filterValue;
+  if (DOM.filterTabs) {
+    DOM.filterTabs.forEach(btn => {
+      const isActive = btn.getAttribute('data-filter') === filterValue;
+      btn.classList.toggle('active', isActive);
+      btn.setAttribute('aria-pressed', String(isActive));
+    });
+  }
+}
+
 // ----------------------------------------------------
 // 5. Immersive Reader Actions
 // ----------------------------------------------------
@@ -708,6 +727,11 @@ function openReader(hymnNumber) {
   const hymn = hymnsData.find(h => h.numero === hymnNumber);
   if (!hymn) return;
   
+  const wasHidden = DOM.readerModal ? DOM.readerModal.classList.contains('hidden') : false;
+  if (wasHidden) {
+    lastFocusedElement = document.activeElement;
+  }
+
   activeHymn = hymn;
   
   // Render Metadata
@@ -716,7 +740,9 @@ function openReader(hymnNumber) {
   DOM.readerTitle.textContent = hymn.titulo;
   
   // Update Fav Icon in Reader Bar
-  DOM.readerFavBtn.classList.toggle('is-active', favorites.has(hymn.numero));
+  const isHymnFav = favorites.has(hymn.numero);
+  DOM.readerFavBtn.classList.toggle('is-active', isHymnFav);
+  DOM.readerFavBtn.setAttribute('aria-pressed', String(isHymnFav));
   
   // Render Lyrics Content
   DOM.readerLyrics.innerHTML = '';
@@ -814,6 +840,9 @@ function openReader(hymnNumber) {
   DOM.readerModal.classList.remove('hidden');
   DOM.readerModal.setAttribute('aria-hidden', 'false');
   document.body.classList.add('modal-open');
+  if (wasHidden && DOM.closeReader) {
+    DOM.closeReader.focus({ preventScroll: true });
+  }
   
   // Scroll to Top of reader
   DOM.viewport.scrollTop = 0;
@@ -874,6 +903,7 @@ function closeReader() {
   if (activeFilter === 'favoritos') {
     applySearchAndFilters();
   }
+  restorePreviousFocus();
 }
 
 function updateReaderNavigationState() {
@@ -945,7 +975,9 @@ function toggleFavorite(num) {
 function toggleReaderActiveFavorite() {
   if (!activeHymn) return;
   toggleFavorite(activeHymn.numero);
-  DOM.readerFavBtn.classList.toggle('is-active', favorites.has(activeHymn.numero));
+  const nowFav = favorites.has(activeHymn.numero);
+  DOM.readerFavBtn.classList.toggle('is-active', nowFav);
+  DOM.readerFavBtn.setAttribute('aria-pressed', String(nowFav));
   
   // Synchronize state back to cards
   const cards = document.querySelectorAll('.hymn-card');
@@ -953,7 +985,13 @@ function toggleReaderActiveFavorite() {
     const badge = card.querySelector('.hymn-number-badge');
     if (badge && parseInt(badge.textContent) === activeHymn.numero) {
       const favBtn = card.querySelector('.btn-card-fav');
-      if (favBtn) favBtn.classList.toggle('is-active', favorites.has(activeHymn.numero));
+      if (favBtn) {
+        favBtn.classList.toggle('is-active', nowFav);
+        favBtn.setAttribute('aria-pressed', String(nowFav));
+        const nextLabel = nowFav ? 'Quitar de favoritos' : 'Guardar en favoritos';
+        favBtn.setAttribute('aria-label', nextLabel);
+        favBtn.setAttribute('title', nextLabel);
+      }
     }
   });
 }
@@ -1011,14 +1049,7 @@ function registerEventListeners() {
   // Favorites view toggle (Heart icon in top header)
   if (DOM.favoritesToggle) {
     DOM.favoritesToggle.addEventListener('click', () => {
-      // Toggle tab btn activation
-      if (DOM.filterTabs) {
-        DOM.filterTabs.forEach(btn => {
-          const isFav = btn.getAttribute('data-filter') === 'favoritos';
-          btn.classList.toggle('active', isFav);
-        });
-      }
-      activeFilter = 'favoritos';
+      setActiveSectionTab('favoritos');
       handleViewSwitch();
     });
   }
@@ -1027,9 +1058,7 @@ function registerEventListeners() {
   if (DOM.filterTabs) {
     DOM.filterTabs.forEach(tab => {
       tab.addEventListener('click', () => {
-        DOM.filterTabs.forEach(btn => btn.classList.remove('active'));
-        tab.classList.add('active');
-        activeFilter = tab.getAttribute('data-filter');
+        setActiveSectionTab(tab.getAttribute('data-filter'));
         handleViewSwitch();
       });
     });
@@ -1039,8 +1068,11 @@ function registerEventListeners() {
   if (DOM.canticosFilterChips) {
     DOM.canticosFilterChips.forEach(chip => {
       chip.addEventListener('click', () => {
-        DOM.canticosFilterChips.forEach(c => c.classList.remove('active'));
-        chip.classList.add('active');
+        DOM.canticosFilterChips.forEach(c => {
+          const isSelected = c === chip;
+          c.classList.toggle('active', isSelected);
+          c.setAttribute('aria-selected', String(isSelected));
+        });
         activeCanticosFilter = chip.getAttribute('data-canticos-filter');
         applyCanticosFilters();
       });
@@ -1072,7 +1104,6 @@ function registerEventListeners() {
   if (DOM.canticoModalBackdrop) DOM.canticoModalBackdrop.addEventListener('click', closeCanticoReader);
   if (DOM.canticoPrevBtn) DOM.canticoPrevBtn.addEventListener('click', () => navigateCantico(-1));
   if (DOM.canticoNextBtn) DOM.canticoNextBtn.addEventListener('click', () => navigateCantico(1));
-  if (DOM.canticoCopyBtn) DOM.canticoCopyBtn.addEventListener('click', copyCanticoLyrics);
   
   // Category Badge close button
   if (DOM.categoryFilterBadge) {
@@ -1167,6 +1198,24 @@ function registerEventListeners() {
   
   // Back key gestures (Escape closes modals / drawer)
   document.addEventListener('keydown', (e) => {
+    // Share Panel
+    const sharePanel = document.getElementById('share-panel');
+    if (sharePanel && !sharePanel.classList.contains('hidden')) {
+      if (e.key === 'Escape') {
+        closeSharePanel();
+      }
+      return;
+    }
+
+    // Audio Options Menu
+    if (DOM.playerOptionsMenu && !DOM.playerOptionsMenu.classList.contains('hidden')) {
+      if (e.key === 'Escape') {
+        DOM.playerOptionsMenu.classList.add('hidden');
+        if (DOM.playerOptionsBtn) DOM.playerOptionsBtn.focus({ preventScroll: true });
+        return;
+      }
+    }
+
     // Cántico Reader Modal
     if (DOM.canticoReaderModal && !DOM.canticoReaderModal.classList.contains('hidden')) {
       if (e.key === 'Escape') {
@@ -1424,27 +1473,24 @@ function registerEventListeners() {
 // 8. Sidebar Drawer & Index Filtering Systems
 // ----------------------------------------------------
 function openDrawer() {
-  console.log('openDrawer triggered');
   if (DOM.indexDrawer) {
+    lastFocusedElement = document.activeElement;
     DOM.indexDrawer.classList.remove('hidden');
     DOM.indexDrawer.setAttribute('aria-hidden', 'false');
     document.body.classList.add('modal-open');
-    console.log('Drawer classes updated to show drawer');
-  } else {
-    console.error('DOM.indexDrawer is null, cannot open');
+    if (DOM.closeDrawer) {
+      DOM.closeDrawer.focus({ preventScroll: true });
+    }
   }
 }
 
 function closeDrawer() {
-  console.log('closeDrawer triggered');
   if (DOM.indexDrawer) {
     DOM.indexDrawer.classList.add('hidden');
     DOM.indexDrawer.setAttribute('aria-hidden', 'true');
     document.body.classList.remove('modal-open');
-    console.log('Drawer classes updated to hide drawer');
-  } else {
-    console.error('DOM.indexDrawer is null, cannot close');
   }
+  restorePreviousFocus();
 }
 
 function setRangeFilter(range) {
@@ -1453,10 +1499,7 @@ function setRangeFilter(range) {
   DOM.categoryFilterBadge.classList.add('hidden');
   
   // Reset tab to 'all' to ensure range items are shown
-  activeFilter = 'all';
-  DOM.filterTabs.forEach(btn => {
-    btn.classList.toggle('active', btn.getAttribute('data-filter') === 'all');
-  });
+  setActiveSectionTab('all');
   
   if (range) {
     DOM.rangeFilterBadge.classList.remove('hidden');
@@ -1788,10 +1831,16 @@ function openSharePanel(title, shareUrl) {
   }
 
   // Show panel
+  lastShareTriggerElement = document.activeElement;
   panel.classList.remove('hidden');
-  requestAnimationFrame(() => panel.classList.add('is-open'));
+  panel.setAttribute('aria-hidden', 'false');
+  requestAnimationFrame(() => {
+    panel.classList.add('is-open');
+    const closeBtn = document.getElementById('share-panel-close');
+    if (closeBtn) closeBtn.focus({ preventScroll: true });
+  });
 
-  // Focus trap: close on backdrop click
+  // Close on backdrop or cancel button click
   const backdrop = panel.querySelector('.share-panel-backdrop');
   if (backdrop) backdrop.onclick = closeSharePanel;
 
@@ -1803,9 +1852,21 @@ function closeSharePanel() {
   const panel = document.getElementById('share-panel');
   if (!panel) return;
   panel.classList.remove('is-open');
-  panel.addEventListener('transitionend', () => {
-    panel.classList.add('hidden');
-  }, { once: true });
+  panel.setAttribute('aria-hidden', 'true');
+  const finishHide = () => {
+    if (!panel.classList.contains('is-open')) {
+      panel.classList.add('hidden');
+    }
+  };
+  panel.addEventListener('transitionend', finishHide, { once: true });
+  setTimeout(finishHide, 320);
+
+  if (lastShareTriggerElement && typeof lastShareTriggerElement.focus === 'function' && document.contains(lastShareTriggerElement)) {
+    try {
+      lastShareTriggerElement.focus({ preventScroll: true });
+    } catch (e) {}
+  }
+  lastShareTriggerElement = null;
 }
 
 /**
@@ -1861,7 +1922,6 @@ function updateVolumeMuteIcons(isMuted) {
     DOM.iconVolumeMuted.classList.toggle('hidden', !isMuted);
   }
   if (DOM.menuIconVol && DOM.menuIconVolMuted) {
-    DOM.menuIconVol.classList.toggle('toggle-hidden', isMuted); // wait, let's use hidden like the others
     DOM.menuIconVol.classList.toggle('hidden', isMuted);
     DOM.menuIconVolMuted.classList.toggle('hidden', !isMuted);
   }
@@ -2148,12 +2208,16 @@ function openReaderScoreModal() {
   const pages = Array.isArray(activeHymn.paginas_pdf) ? activeHymn.paginas_pdf : [];
   if (pages.length === 0) return;
 
+  lastScoreTriggerElement = document.activeElement;
   readerScoreModalOpen = true;
   readerScoreModalZoomFactor = 1.0;
   DOM.readerScoreModal.classList.remove('hidden');
   DOM.readerScoreModal.setAttribute('aria-hidden', 'false');
   if (DOM.readerScoreModalTitle) {
     DOM.readerScoreModalTitle.textContent = `Himno #${activeHymn.numero} · ${activeHymn.titulo}`;
+  }
+  if (DOM.readerScoreModalClose) {
+    DOM.readerScoreModalClose.focus({ preventScroll: true });
   }
   renderScoreTarget(true);
 }
@@ -2165,6 +2229,12 @@ function closeReaderScoreModal() {
   DOM.readerScoreModal.classList.add('hidden');
   DOM.readerScoreModal.setAttribute('aria-hidden', 'true');
   if (DOM.readerScoreModalPages) DOM.readerScoreModalPages.innerHTML = '';
+  if (lastScoreTriggerElement && typeof lastScoreTriggerElement.focus === 'function' && document.contains(lastScoreTriggerElement)) {
+    try {
+      lastScoreTriggerElement.focus({ preventScroll: true });
+    } catch (e) {}
+  }
+  lastScoreTriggerElement = null;
 }
 
 /**
@@ -2274,4 +2344,20 @@ async function renderScoreTarget(isModal = false) {
 
 function renderActiveHymnScore() {
   return renderScoreTarget(false);
+}
+
+// ----------------------------------------------------
+// 12. PWA Service Worker Registration (Offline Support)
+// ----------------------------------------------------
+function registerServiceWorker() {
+  if (!('serviceWorker' in navigator)) return;
+  if (window.location.protocol !== 'http:' && window.location.protocol !== 'https:') return;
+
+  window.addEventListener('load', () => {
+    navigator.serviceWorker
+      .register('./sw.js')
+      .catch((err) => {
+        console.warn('No se pudo registrar el Service Worker:', err);
+      });
+  });
 }
