@@ -54,6 +54,19 @@
   --header-height: 72px;
   --search-height: 120px;
   --max-width: 1100px;
+  --page-gutter: var(--spacing-lg);
+}
+
+@media (max-width: 600px) {
+  :root {
+    --page-gutter: var(--spacing-md);
+  }
+}
+
+@media (max-width: 360px) {
+  :root {
+    --page-gutter: 12px;
+  }
 }
 
 [data-theme="dark"] {
@@ -90,7 +103,7 @@ body {
   color: var(--primary-text);
   font-family: var(--font-ui);
   line-height: 1.5;
-  overflow-x: hidden;
+  overflow-x: clip;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -150,16 +163,23 @@ svg {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: var(--spacing-sm);
   max-width: var(--max-width);
   min-height: var(--header-height);
   margin: 0 auto;
-  padding: 0 var(--spacing-lg);
+  padding: 0 var(--page-gutter);
 }
 
 .logo-area {
   display: flex;
   align-items: center;
   gap: var(--spacing-md);
+  min-width: 0;
+  flex: 1;
+}
+
+.title-group {
+  min-width: 0;
 }
 
 .app-logo {
@@ -240,7 +260,7 @@ svg {
 .search-wrapper {
   max-width: var(--max-width);
   margin: 0 auto;
-  padding: 0 var(--spacing-lg);
+  padding: 0 var(--page-gutter);
   display: flex;
   flex-direction: column;
   gap: var(--spacing-md);
@@ -377,7 +397,7 @@ svg {
 .status-bar {
   max-width: var(--max-width);
   margin: var(--spacing-md) auto;
-  padding: 0 var(--spacing-lg);
+  padding: 0;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -425,24 +445,24 @@ svg {
 .main-content {
   max-width: var(--max-width);
   margin: 0 auto;
-  padding: 0 var(--spacing-lg) var(--spacing-xxl);
+  padding: 0 var(--page-gutter) calc(var(--spacing-xxl) + var(--safe-bottom));
 }
 
 .hymns-grid {
   display: grid;
-  grid-template-columns: 1fr;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--spacing-md);
 }
 
 @media (min-width: 600px) {
   .hymns-grid {
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
 @media (min-width: 1000px) {
   .hymns-grid {
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 
@@ -455,6 +475,8 @@ svg {
   display: flex;
   flex-direction: column;
   gap: var(--spacing-md);
+  min-width: 0;
+  max-width: 100%;
   cursor: pointer;
   position: relative;
   text-decoration: none;
@@ -525,6 +547,7 @@ svg {
   font-weight: 700;
   line-height: 1.3;
   margin-top: var(--spacing-xs);
+  overflow-wrap: break-word;
 }
 
 .card-title-btn {
@@ -577,6 +600,7 @@ svg {
   justify-content: space-between;
   align-items: center;
   gap: var(--spacing-sm);
+  min-width: 0;
 }
 
 .card-category {
@@ -590,6 +614,8 @@ svg {
   color: var(--secondary-text);
   cursor: pointer;
   text-align: left;
+  min-width: 0;
+  flex: 1 1 auto;
   min-height: 36px;
   padding: 6px 8px;
   margin: -6px 0 -6px -8px;
@@ -597,7 +623,6 @@ svg {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  max-width: 80%;
   transition: color var(--transition-fast), background-color var(--transition-fast);
 }
 
@@ -1731,14 +1756,17 @@ body.modal-open {
 
 /* Media Queries for fine tuning smaller devices */
 @media (max-width: 400px) {
-  .header-content {
-    padding: 0 var(--spacing-md);
+  .logo-area {
+    gap: var(--spacing-sm);
   }
   .title-group h1 {
     font-size: 1.05rem;
   }
   .subtitle {
     font-size: 0.65rem;
+  }
+  .header-actions {
+    gap: 2px;
   }
   .filter-tabs {
     gap: var(--spacing-xs);
@@ -2879,19 +2907,19 @@ body.modal-open {
 /* Grid de Cánticos */
 .canticos-grid {
   display: grid;
-  grid-template-columns: 1fr;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--spacing-md);
 }
 
 @media (min-width: 600px) {
   .canticos-grid {
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
 @media (min-width: 1000px) {
   .canticos-grid {
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 
@@ -2904,6 +2932,8 @@ body.modal-open {
   display: flex;
   flex-direction: column;
   gap: var(--spacing-sm);
+  min-width: 0;
+  max-width: 100%;
   cursor: pointer;
   box-shadow: 0 2px 4px var(--shadow-color);
   transition: transform var(--transition-fast), box-shadow var(--transition-fast), border-color var(--transition-fast);
@@ -3147,8 +3177,8 @@ body.modal-open {
 }
 
 @media (max-width: 600px) {
-  .search-wrapper {
-    padding: 0 var(--spacing-sm);
+  .hymn-card {
+    padding: var(--spacing-md);
   }
 
   .filter-tabs {
