@@ -51,6 +51,7 @@ function initDOM() {
     metaThemeColor: document.getElementById('meta-theme-color'),
     themeToggle: document.getElementById('theme-toggle'),
     favoritesToggle: document.getElementById('favorites-toggle'),
+    favoritesTabCount: document.getElementById('favorites-tab-count'),
     mainSearchBar: document.querySelector('.search-bar'),
     searchInput: document.getElementById('search-input'),
     clearSearch: document.getElementById('clear-search'),
@@ -220,6 +221,7 @@ function initLocalStorage() {
   } catch (e) {
     favorites = new Set();
   }
+  updateFavoritesCountUI();
 
   // Load Font Size
   fontLyricsSize = parseInt(localStorage.getItem('hymnario-fontsize') || '20');
@@ -241,8 +243,21 @@ function initLocalStorage() {
   }
 }
 
+function updateFavoritesCountUI() {
+  const count = favorites.size;
+  if (DOM.favoritesTabCount) {
+    DOM.favoritesTabCount.textContent = String(count);
+  }
+  if (DOM.favoritesToggle) {
+    const label = `Ver favoritos (${count})`;
+    DOM.favoritesToggle.setAttribute('aria-label', label);
+    DOM.favoritesToggle.setAttribute('title', label);
+  }
+}
+
 function saveFavorites() {
   localStorage.setItem('hymnario-favorites', JSON.stringify(Array.from(favorites)));
+  updateFavoritesCountUI();
 }
 
 // ----------------------------------------------------
