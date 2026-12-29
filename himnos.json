@@ -1634,14 +1634,8 @@
         "numero": 2,
         "lineas": [
           "¡Oh, santísimo, felicísimo,",
-          "Grato tiempo de Navidad!"
-        ]
-      },
-      {
-        "tipo": "coro",
-        "etiqueta": "CORO",
-        "lineas": [
-          "s celestiales oyen los mortales:",
+          "Grato tiempo de Navidad!",
+          "Coros celestiales oyen los mortales:",
           "¡Alegría, alegría, cristiandad!"
         ]
       },
